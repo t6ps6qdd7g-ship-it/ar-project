@@ -1,0 +1,99 @@
+<!--
+index.html — AR.js + A-Frame single-file example
+作成者: ChatGPT (ちゃぴこ)
+説明:
+ - このファイルはブラウザ（デスクトップのウェブカメラ or モバイルのカメラ）で動く、マーカー型ARの最小実装です。
+ - 実写（カメラ映像）にCG（glTFモデル または A-Frame primitive）を重畳します。
+ - マーカーは自作の画像を使い、AR.js のマーカートレーニングで .patt を生成して使ってください。
+
+使い方（簡易）:
+ 1. このファイルをプロジェクトフォルダに保存（例: index.html）。
+ 2. custom-marker.jpg（マーカー画像）を用意して、AR.js のpattern-makerで pattern-marker.patt を作成して同じフォルダに置く。
+    - pattern-maker はブラウザのツール（AR.js repo の pattern-marker training page）を使います。
+    - 作り方はファイル内コメントを参照してください。
+ 3. ローカルサーバで配信（例: ターミナルで `python -m http.server 8000`）
+ 4. スマホで http://<PCのIP>:8000 にアクセスするか、デスクトップでカメラ許可を与えて動作確認。
+
+注意:
+ - HTTPS 環境でないとモバイルのカメラが起動しないことがあります（モバイルでテストするならローカルLAN上でホスト or ngrok等を使用）。
+ - glTFモデルを使う場合はモデルファイル（.glb）を同ディレクトリに置くか外部URLを指定してください。
+-->
+
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0">
+  <title>AR.js - Marker AR demo</title>
+  <!-- A-Frame -->
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+  <!-- AR.js for A-Frame -->
+  <script src="https://unpkg.com/ar.js@3.3.2/aframe/build/aframe-ar.js"></script>
+  <style>
+    body, html { margin:0; padding:0; height:100%; }
+    #overlay-ui {
+      position: fixed; right: 12px; top: 12px; z-index: 2; font-family: system-ui; background: rgba(255,255,255,0.9); padding:8px 12px; border-radius:8px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    #overlay-ui small { display:block; color:#555 }
+    a { color: #0366d6 }
+  </style>
+</head>
+<body>
+  <div id="overlay-ui">
+    <strong>AR.js マーカー型デモ</strong>
+    <small>カメラ映像にCGを重畳（マーカーを認識すると表示）</small>
+    <div style="margin-top:6px;font-size:13px">テスト用マーカー: <code>pattern-marker.patt</code></div>
+  </div>
+
+  <!-- A-Frame シーン: arjs を有効化 -->
+  <a-scene embedded arjs='sourceType: webcam; debugUIEnabled: false;'>
+
+    <!-- カメラ（AR.jsが自動で管理） -->
+    <a-entity camera></a-entity>
+
+    <!-- カスタムマーカー: 自作の .patt を url に指定 -->
+    <!-- 自作 marker の作り方: 任意の白背景の簡単な図（コントラスト高め）を用意して、AR.js pattern-maker で .patt ファイルを生成します。生成後 pattern-marker.patt をプロジェクトに置き、下の url を書き換えてください。 -->
+    <a-marker type="pattern" url="pattern-marker.patt">
+
+      <!-- CG要素: ここに3Dモデルやジオメトリを置く -->
+      <!-- 例1: A-Frame box -->
+      <a-box position='0 0.5 0' material='metalness:0.2; roughness:0.6' rotation='0 45 0' scale='0.5 0.5 0.5'></a-box>
+
+      <!-- 例2: 外部 glTF モデル (.glb) を置く場合 -->
+      <!-- <a-entity gltf-model="url(your-model.glb)" position="0 0 0" scale="0.5 0.5 0.5"></a-entity> -->
+
+      <!-- ライト -->
+      <a-entity light="type: directional; intensity: 0.8" position="0 1 1"></a-entity>
+      <a-entity light="type: ambient; intensity: 0.4"></a-entity>
+
+    </a-marker>
+
+    <!-- マーカーが見つからないときの代替：平面にモデルを表示（任意） -->
+    <a-entity id="fallback-model" visible="false">
+      <a-sphere position='0 1.25 -3' radius='0.5'></a-sphere>
+    </a-entity>
+
+    <!-- 背景を透明にしてカメラ映像を見せる（AR.jsが処理） -->
+    <a-entity camera></a-entity>
+  </a-scene>
+
+  <!-- 追加ノート: マーカーの自作手順（詳しい手順は以下） -->
+  <!--
+  マーカー自作手順（詳細）
+  1) マーカー画像を作る
+     - 推奨: 白背景に黒（または濃色）のシンボル。コントラストが高いほど認識しやすい。
+     - 画像サイズ: 正方形（例: 1024x1024 px）。中心に模様を置く。
+  2) AR.js の pattern-maker（オンラインツール）を使って .patt を作る
+     - pattern-maker にマーカー画像を読み込ませると、.patt ファイルが生成されます。
+     - 生成した .patt をダウンロードし、プロジェクトに置きます（例: pattern-marker.patt）。
+  3) index.html の <a-marker> の url を生成した .patt のファイル名に変更する。
+  4) ローカルサーバで配信してカメラでマーカーを見せると、CGが表示されます。
+
+  よくあるトラブルと対処
+   - カメラ映らない（モバイル）: HTTPS 必須。ローカルLANや ngrok で HTTPS を確保するか、デスクトップで動作確認。
+   - マーカーが認識されない: コントラストを上げる、背景をシンプルにする、マーカーサイズを大きくする。
+   - glTF が読み込まれない: 同一ドメイン/同一サーバに置く、または CORS を許可する。
+  -->
+
+</body>
+</html>
